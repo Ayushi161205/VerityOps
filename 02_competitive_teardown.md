@@ -1,6 +1,6 @@
 # 02 — Competitive Teardown
 
-**Project:** TrustFlow AI (working concept)  
+**Project:** VerityOps (working concept)  
 **Target persona:** Customer Support Team Lead — responsible for refunds, escalations and quality control  
 **Competitors selected:** Gorgias AI Agent and Richpanel AI Copilot / AI Agent  
 **Teardown lens:** Can the product safely distinguish between *answering a customer*, *recommending a refund*, and *actually issuing a refund*?
