@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<title>VerityOps: refund review desk</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#24463f;color:#182430;font:16px/1.5 Archivo,Arial,sans-serif}
+main{max-width:640px;margin:auto;padding:20px 14px;color:#f1f5f2}
+h1{font-stretch:68%;font-weight:800;font-size:2.3rem;line-height:1.05;margin:0 0 4px}
+h2{font-stretch:75%;font-size:1.25rem;margin:0 0 8px}
+.card{background:#fdfdfb;color:#182430;padding:20px 18px;margin:14px 0}
+.slip{border-top:10px solid #e7a9b4;-webkit-mask:radial-gradient(circle 6px at 50% 100%,#0000 98%,#000) 50% 0/18px 100%;mask:radial-gradient(circle 6px at 50% 100%,#0000 98%,#000) 50% 0/18px 100%;padding-bottom:28px}
+.stamp{float:right;transform:rotate(-7deg);border:4px double;padding:2px 10px;font-weight:800;font-stretch:70%;font-size:1.3rem;color:#b3261e;margin:0 0 8px 8px}.stamp.g{color:#1d6b3f}
+ul{list-style:none;padding:0}li{border-bottom:1px solid #c9d3dc;padding:7px 0}
+nav button,button,select,input{font:inherit;padding:8px 12px;border:2px solid #1f3f8f;background:#fff;color:#1f3f8f;margin:4px 6px 4px 0;border-radius:2px}
+button{cursor:pointer;font-weight:600}button.p{background:#1f3f8f;color:#fff}button:disabled{opacity:.4;cursor:not-allowed}
+:focus-visible{outline:3px solid #e0a100}
+.hold{background:#fdeaa7;padding:10px}.ok{background:#dcefe1;padding:10px}.m{color:#4d5f6d}
+sup button{padding:0 5px;margin:0 2px;font-size:.75rem}textarea{width:100%;height:9em}
+</style></head><body><main>
+<h1>Know what’s proven before you pay.</h1>
+<small>VerityOps refund desk. Prototype with fictional data and mocked AI output. No money moves.</small>
+<div id="app" aria-live="polite"></div></main>
+<script>
+const app=document.getElementById('app');
+let limit=3000,view='setup',cur,src='',msg='',confirming=false,proof='',log=[],agree=[0,0];
+const T={
+A:{name:'Arjun Sen',order:'NS-48107',amt:1200,days:7,photo:true,claim:'The mug set arrived chipped. Photo attached.',action:'Approve refund',done:''},
+B:{name:'Maya Rao',order:'NS-48291',amt:4800,days:17,photo:false,claim:'Cracked lamp base. I already uploaded the photo. Refund today or I will raise a chargeback.',action:'Escalate to team lead (chargeback mentioned)',done:'',window:0,rejected:false}};
+const S=t=>({1:`Customer message: “${t.claim}”`,2:`Order ${t.order}: delivered, ₹${t.amt} paid, ${t.days} days before the message.`,3:t.photo?'Ticket attachment: damage-photo.jpg (mock file)':'Ticket attachments: none.',4:`Refund policy: photo required. Above ₹${limit} needs team-lead approval.`,5:'Policy v1 (March): refunds within 30 days of delivery.',6:'Policy v2 (November): refunds within 14 days of delivery.'});
+const c=n=>`<sup><button onclick="src=${n};render()" aria-label="Show source ${n}">${n}</button></sup>`;
+function add(t,what){log.unshift(`${new Date().toLocaleTimeString()}: ${t.order}, ${what}`)}
+function open_(k){cur=k;view='case';src='';msg='';confirming=false;render()}
+function reason(){const r=document.getElementById('why').value;if(!r){msg='Choose a reason first.';render()}return r}
+function blockers(t){const b=[];if(!t.photo)b.push('Photo not found in this ticket');if(cur=='B'&&!t.window)b.push('Choose which policy version applies');return b}
+function todo(t){const l=[];if(!t.photo)l.push('<b>The photo.</b> Unlocks when one is attached to this ticket.');if(cur=='B'&&!t.window)l.push('<b>The policy version.</b> Unlocks when you pick v1 or v2.');if(cur=='B'&&t.window&&t.days>t.window)l.push('<b>The exception.</b> Day '+t.days+' is past '+t.window+' days. Give a reason to approve.');if(t.amt>limit)l.push('<b>Your sign-off.</b> ₹'+t.amt+' is above the limit.');if(!l.length)l.push('<b>The amount, ₹'+t.amt+'.</b> Then approve.');return l}
+function act(k){const t=T[cur];msg='';
+if(k=='photo'){add(t,'photo requested from customer');msg='Request sent (mock): “I can’t find the photo in this request. Could you attach it again? No refund has been processed yet.”'}
+if(k=='arrive'){t.photo=true;add(t,'customer photo received');msg='Photo attached to the ticket.'}
+if(k=='win'){t.window=+document.getElementById('win').value;if(t.window)add(t,`lead applied ${t.window}-day policy; conflict flagged to policy owner`)}
+if(k=='reject'){const r=reason();if(!r)return;t.rejected=true;t.action='Keep with support agent';agree[1]++;add(t,`escalation rejected. Reason: ${r}`);msg='Escalation removed. Your reason is saved for review. It does not change any rule automatically.'}
+if(k=='edit'){const v=+document.getElementById('amt').value,r=reason();if(!r)return;if(!(v>0&&v<=(t.paid||t.amt))){msg='Enter an amount between ₹1 and the amount paid.';return render()}t.paid=t.paid||t.amt;add(t,`refund corrected ₹${t.amt} to ₹${v}. Reason: ${r}`);t.amt=v;t.edited=true;msg='Amount corrected.'}
+if(k=='ask')confirming=true;
+if(k=='cancel')confirming=false;
+if(k=='pay'){if(cur=='B'&&t.window&&t.days>t.window){const r=reason();if(!r){confirming=true;return}add(t,`policy exception approved. Reason: ${r}`)}
+t.done=`Refund of ₹${t.amt} approved and executed (simulated).`;agree[1]++;if(!t.edited&&!t.rejected)agree[0]++;add(t,`lead approved ₹${t.amt}; refund confirmed (simulated)`);confirming=false;msg='';t.why=''}
+if(k=='decline'){const r=reason();if(!r)return;t.done='Refund declined. No money was sent.';agree[1]++;add(t,`refund declined. Reason: ${r}`)}
+if(['reject','edit','decline'].includes(k))t.why='';
+if(['reject','edit','decline','pay'].includes(k))t.why='';
+render()}
+function render(){
+if(view=='setup'){app.innerHTML=`<div class="card"><h2>Get your first reviewed ticket</h2><p>Two choices, under a minute.</p>
+<p><label>Ask a team lead to approve refunds above ₹<input id="lim" type="number" min="0" value="3000" style="width:7em"></label></p>
+<p class="m">We’ll load a sample store, its refund policy and two tickets.</p>
+<button class="p" onclick="limit=+document.getElementById('lim').value||3000;add({order:'Setup'},'approval limit set to ₹'+limit);open_('A')">Load sample and review first ticket</button></div>`;return}
+const t=T[cur],s=S(t),conf=cur=='A',b=blockers(t),late=cur=='B'&&t.window&&t.days>t.window;
+const stamp=t.done?(t.done.startsWith('Refund of')?'PAID':'DECLINED'):b.length?'ON HOLD':'READY TO SIGN';
+const todo=[];
+if(!t.photo)todo.push(`<b>Is there really a photo?</b> None is in this ticket.${c(1)}${c(3)}`);
+if(!conf&&!t.window)todo.push(`<b>Which refund window?</b> 30 days or 14 days.${c(5)}${c(6)}`);
+if(cur=='B'&&!t.rejected)todo.push(`<b>Chargeback threat.</b> Should a team lead handle it?${c(1)}`);
+app.innerHTML=`<nav>${Object.keys(T).map(k=>`<button class="${k==cur?'p':''}" onclick="open_('${k}')">${T[k].name}, ₹${T[k].amt}</button>`).join('')}</nav>
+<div class="card slip"><div class="stamp ${stamp=='PAID'||stamp=='READY TO SIGN'?'g':''}">${stamp}</div><h2>Refund slip ${t.order}</h2><p>${t.name}, ₹${t.amt}<br><span class="m">${conf?'High confidence':'Needs your judgement'}</span></p>
+<h2>${t.done?'Decision recorded':todo.length?`Check only ${todo.length==1?'this':'these '+todo.length}`:'Nothing left to investigate'}</h2>
+${t.done?'':`<ul>${todo.map(x=>`<li class="hold">${x}</li>`).join('')}</ul>`}
+<details ${conf?'open':''}><summary>Matched against records</summary><ul>
+<li>Order delivered ${t.days} days before the message${c(2)}</li>
+<li>Amount is ${t.amt>limit?'above':'within'} the ₹${limit} approval limit${c(4)}</li>
+${t.photo?`<li>Damage photo attached${c(3)}</li>`:''}
+${conf?`<li>Inside both the 30 and 14 day windows${c(5)}${c(6)}</li>`:''}</ul></details>
+<p>Customer wrote: “${t.claim}”</p><p>Suggested: <b>${t.action}</b></p>
+${src?`<p class="ok"><b>Source ${src}</b><br>${s[src]}</p>`:''}
+<button onclick="proof=cur;render()">Make chargeback proof</button>
+${proof==cur?`<p><label>Copy this into your dispute reply<textarea readonly onfocus="this.select()">${[`Order ${t.order}, ₹${t.amt}`,`Status: ${t.done||'Not yet decided. No refund sent.'}`,s[1],s[2],s[3],t.window?`Policy applied: ${t.window} days`:'',...log.filter(x=>x.includes(t.order))].filter(Boolean).join('\n')}</textarea></label></p>`:''}</div>`;
+app.innerHTML+=`<div class="card"><h2>Your decision</h2>${t.done?`<p class="ok">${t.done}</p>`:`
+${!t.photo?`<button onclick="act('photo')">Request photo</button><button onclick="act('arrive')">Simulate photo arriving</button>`:''}
+${!conf?`<p><label>Policy to apply <select id="win" onchange="act('win')"><option value="0">Choose a version</option><option value="30" ${t.window==30?'selected':''}>v1: 30 days</option><option value="14" ${t.window==14?'selected':''}>v2: 14 days</option></select></label></p>`:''}
+${late?'<p class="hold">Outside the 14-day window. Approving is an exception and needs a reason.</p>':''}
+<p><label>Reason <select id="why"><option value="">Choose if correcting, rejecting or declining</option><option>AI misread the case</option><option>Partial damage only</option><option>Goodwill exception</option><option>Outside policy</option><option>Escalation not needed</option></select></label></p>
+<p><label>Refund ₹<input id="amt" type="number" value="${t.amt}" style="width:7em"></label><button onclick="act('edit')">Save correction</button></p>
+${cur=='B'&&!t.rejected?`<button onclick="act('reject')">Reject escalation</button>`:''}
+<button onclick="act('decline')">Decline refund</button>
+${confirming?`<div class="hold"><b>Send ₹${t.amt} to ${t.name}’s original payment method?</b><br>This can’t be undone.<br><button class="p" onclick="act('pay')">Yes, send ₹${t.amt}</button><button onclick="act('cancel')">Cancel</button></div>`:`<button class="p" ${b.length?'disabled':''} onclick="act('ask')">${t.amt>limit?'Approve as team lead':'Approve refund'}</button>`}`}
+${msg?`<p class="m" role="status">${msg}</p>`:''}</div>
+<div class="card"><h2>Audit log</h2><p>AI suggestions accepted without changes: ${agree[0]} of ${agree[1]} decisions</p><ol reversed>${log.map(x=>`<li>${x}</li>`).join('')}</ol></div>`;
+const w=document.getElementById('why');if(w){w.value=t.why||'';w.onchange=()=>t.why=w.value}}
+render();
+</script></body></html>
